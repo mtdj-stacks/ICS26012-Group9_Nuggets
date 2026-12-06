@@ -1,13 +1,3 @@
-// =====================================================
-// Priority Scheduling (Non-Preemptive) - GUI
-// Made by: <YOUR NAME HERE>
-// ICS26012 - Operating Systems
-//
-// This file is only the screen (inputs, buttons, tables, summary).
-// The scheduling itself is in cpu/priority/CPUPriority.java
-// The gantt chart drawing is in gui/cpu/GanttPanel.java
-// =====================================================
-
 package gui.cpu.priority;
 
 import cpu.priority.CPUPriority;
@@ -18,7 +8,6 @@ import javax.swing.table.DefaultTableModel;
 
 public class CPUPriorityGUI extends JFrame {
 
-    // ----- parts of the screen -----
     JSpinner processCount;
     DefaultTableModel inputModel;
     JTable inputTable;
@@ -27,15 +16,13 @@ public class CPUPriorityGUI extends JFrame {
     JTextArea summary;
 
 
-    // ----- build the window -----
     public CPUPriorityGUI() {
         setTitle("Priority Scheduling (Non-Preemptive)");
         setSize(950, 720);
-        setLocationRelativeTo(null);                  // center on screen
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);   // closing this won't close the menu
+        setLocationRelativeTo(null);                  
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);   
         setLayout(new BorderLayout(5, 5));
 
-        // --- top bar: number of processes + buttons ---
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
         top.add(new JLabel("Number of processes (1-20):"));
         processCount = new JSpinner(new SpinnerNumberModel(3, 1, 20, 1));
@@ -51,12 +38,10 @@ public class CPUPriorityGUI extends JFrame {
         top.add(backBtn);
         add(top, BorderLayout.NORTH);
 
-        // --- input table (user types here) ---
         String[] inputColumns = {"PID", "Arrival Time", "Burst Time", "Priority"};
         inputModel = new DefaultTableModel(inputColumns, 0);
         inputTable = new JTable(inputModel);
 
-        // --- result table (can't be edited) ---
         String[] resultColumns = {"PID", "Arrival", "Burst", "Priority",
                                   "Completion", "Turnaround", "Waiting", "Response"};
         resultModel = new DefaultTableModel(resultColumns, 0) {
@@ -66,35 +51,29 @@ public class CPUPriorityGUI extends JFrame {
         };
         JTable resultTable = new JTable(resultModel);
 
-        // --- gantt chart ---
         ganttPanel = new GanttPanel();
 
-        // --- put the 3 sections in the middle, stacked ---
         JPanel middle = new JPanel(new GridLayout(3, 1, 5, 5));
         middle.add(withTitle(new JScrollPane(inputTable), "Input (lower number = higher priority)"));
         middle.add(withTitle(new JScrollPane(resultTable), "Results"));
         middle.add(withTitle(new JScrollPane(ganttPanel), "Gantt Chart"));
         add(middle, BorderLayout.CENTER);
 
-        // --- summary at the bottom (averages etc.) ---
         summary = new JTextArea(4, 40);
         summary.setEditable(false);
         summary.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
         add(withTitle(summary, "Summary"), BorderLayout.SOUTH);
 
-        // --- what each button does ---
         processCount.addChangeListener(e -> setRows((Integer) processCount.getValue()));
         computeBtn.addActionListener(e -> compute());
         sampleBtn.addActionListener(e -> loadSample());
         resetBtn.addActionListener(e -> reset());
         backBtn.addActionListener(e -> dispose());
 
-        // start with 3 empty rows
         setRows(3);
     }
 
 
-    // ----- helper: puts a border with a title around something -----
     JPanel withTitle(JComponent thing, String title) {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(BorderFactory.createTitledBorder(title));
@@ -103,21 +82,17 @@ public class CPUPriorityGUI extends JFrame {
     }
 
 
-    // ----- change how many rows the input table has -----
     void setRows(int count) {
         int oldCount = inputModel.getRowCount();
         inputModel.setRowCount(count);
 
-        // give new rows a PID automatically (P1, P2, ...)
         for (int i = oldCount; i < count; i++) {
             inputModel.setValueAt("P" + (i + 1), i, 0);
         }
     }
 
 
-    // ----- COMPUTE button -----
     void compute() {
-        // if the user is still typing in a cell, save it first
         if (inputTable.isEditing()) {
             inputTable.getCellEditor().stopCellEditing();
         }
@@ -128,10 +103,8 @@ public class CPUPriorityGUI extends JFrame {
         int[] burst = new int[n];
         int[] priority = new int[n];
 
-        // read and check every row
         for (int row = 0; row < n; row++) {
 
-            // PID must not be empty
             Object cell = inputModel.getValueAt(row, 0);
             pid[row] = (cell == null) ? "" : cell.toString().trim();
             if (pid[row].isEmpty()) {
@@ -139,7 +112,6 @@ public class CPUPriorityGUI extends JFrame {
                 return;
             }
 
-            // PID must not repeat
             for (int j = 0; j < row; j++) {
                 if (pid[j].equals(pid[row])) {
                     showError("PID " + pid[row] + " is used more than once.");
@@ -147,7 +119,6 @@ public class CPUPriorityGUI extends JFrame {
                 }
             }
 
-            // numbers (readNumber returns -1 if something is wrong)
             arrival[row] = readNumber(row, 1, "Arrival time", 0);
             if (arrival[row] == -1) return;
 
@@ -158,11 +129,9 @@ public class CPUPriorityGUI extends JFrame {
             if (priority[row] == -1) return;
         }
 
-        // everything is valid -> run the scheduling
         CPUPriority cpu = new CPUPriority(pid, arrival, burst, priority);
         cpu.run();
 
-        // fill the result table
         resultModel.setRowCount(0);
         for (int i = 0; i < n; i++) {
             resultModel.addRow(new Object[] {
@@ -171,7 +140,6 @@ public class CPUPriorityGUI extends JFrame {
             });
         }
 
-        // fill the summary
         String text = "";
         text += String.format("Avg. Completion Time : %.2f ms%n", cpu.average(cpu.completion));
         text += String.format("Avg. Turnaround Time : %.2f ms      CPU Utilization : %.2f %%%n",
@@ -181,25 +149,20 @@ public class CPUPriorityGUI extends JFrame {
         text += String.format("Avg. Response Time   : %.2f ms", cpu.average(cpu.response));
         summary.setText(text);
 
-        // draw the gantt chart
         ganttPanel.draw(cpu.ganttLabel, cpu.ganttStart, cpu.ganttEnd);
     }
 
 
-    // ----- read one number from the table and check it -----
-    // returns -1 if the input is wrong (and shows an error)
     int readNumber(int row, int col, String name, int min) {
         Object cell = inputModel.getValueAt(row, col);
         String text = (cell == null) ? "" : cell.toString().trim();
         String where = name + " in row " + (row + 1);
 
-        // empty?
         if (text.isEmpty()) {
             showError(where + " is empty.");
             return -1;
         }
 
-        // not a number?
         int number;
         try {
             number = Integer.parseInt(text);
@@ -208,7 +171,6 @@ public class CPUPriorityGUI extends JFrame {
             return -1;
         }
 
-        // too small or too big?
         if (number < min || number > 999) {
             showError(where + " must be from " + min + " to 999.");
             return -1;
@@ -218,16 +180,13 @@ public class CPUPriorityGUI extends JFrame {
     }
 
 
-    // ----- LOAD SAMPLE DATA button -----
-    // TODO: replace these with the facilitator's practice problems
     void loadSample() {
         int[][] sample = {
-            // arrival, burst, priority
             {0, 4, 2},
             {1, 3, 1},
-            {2, 1, 3},    // same priority as P4, but arrived first
+            {2, 1, 3},    
             {3, 5, 3},
-            {16, 2, 1},   // arrives late, so the CPU will be idle for a while
+            {16, 2, 1},   
         };
 
         processCount.setValue(sample.length);
@@ -242,7 +201,6 @@ public class CPUPriorityGUI extends JFrame {
     }
 
 
-    // ----- RESET button -----
     void reset() {
         if (inputTable.isEditing()) {
             inputTable.getCellEditor().cancelCellEditing();
@@ -256,7 +214,6 @@ public class CPUPriorityGUI extends JFrame {
     }
 
 
-    // ----- error popup -----
     void showError(String message) {
         JOptionPane.showMessageDialog(this, message, "Invalid input", JOptionPane.ERROR_MESSAGE);
     }
