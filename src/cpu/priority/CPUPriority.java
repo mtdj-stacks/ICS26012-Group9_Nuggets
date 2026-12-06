@@ -1,6 +1,6 @@
 // =====================================================
 // Priority Scheduling (Non-Preemptive)
-// Made by: JOhn Daniel T. Mendez
+// Made by: John Daniel T. Mendez
 // ICS26012 - Operating Systems
 // =====================================================
 
